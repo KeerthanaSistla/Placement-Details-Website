@@ -314,8 +314,34 @@ function updateDashboardSummary(companies) {
         companies.map(c => normalizeKey(c.name.replace(/\s*\(\d+\)\s*$/, "")))
     );
 
+    // Identify students who have at least one Full-Time offer.
+    // A valid CTC means the offer qualifies; "-" or blank does not.
+    const fullTimeStudentSet = new Set();
+
+    allCompanies.forEach(company => {
+
+        if (parseCTC(company.ctc) === null) return;
+
+        company.students.forEach(student => {
+            fullTimeStudentSet.add(student.roll);
+        });
+
+    });
+
+    // Count unique eligible students in the currently displayed results.
     const studentSet = new Set();
-    companies.forEach(c => c.students.forEach(s => studentSet.add(s.roll)));
+
+    companies.forEach(company => {
+
+        company.students.forEach(student => {
+
+            if (fullTimeStudentSet.has(student.roll)) {
+                studentSet.add(student.roll);
+            }
+
+        });
+
+    });
 
     let highest = null;
     let sum = 0;
