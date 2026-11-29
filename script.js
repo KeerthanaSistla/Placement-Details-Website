@@ -373,22 +373,19 @@ function updateDashboardSummary(companies) {
     // Each distinct company + role + stipend + CTC
     // combination counts once, regardless of student count.
 
-    const uniqueOffers = new Set();
+    const uniqueOfferStudents = new Set();
 
     companies.forEach(company => {
 
-        const key = [
-
-            normalizeKey(company.name),
-            normalizeKey(company.role),
-            normalizeKey(company.stipend),
-            normalizeKey(company.ctc)
-
-        ].join("|");
-
-        uniqueOffers.add(key);
+        company.students.forEach(student => {
+            if (student.roll) {
+                uniqueOfferStudents.add(student.roll);
+            }
+        });
 
     });
+
+    const totalUniqueOffers = uniqueOfferStudents.size;
 
 
     // 6. Highest CTC and Average CTC
@@ -431,7 +428,7 @@ function updateDashboardSummary(companies) {
         totalOffers;
 
     document.getElementById("totalUniqueOffers").textContent =
-        uniqueOffers.size;
+        totalUniqueOffers;
 
     document.getElementById("totalStudents").textContent =
         studentSet.size;
