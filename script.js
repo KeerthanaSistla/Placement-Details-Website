@@ -307,17 +307,28 @@ function compareCompanies(a, b) {
    DASHBOARD SUMMARY
 ========================================================= */
 
+
 function updateDashboardSummary(companies) {
 
-    // Count unique companies
-    // Example: UBS (1) and UBS (2) count as one company.
+    // 1. Count unique companies
+    // UBS (1) and UBS (2) count as one company.
+
     const companySet = new Set(
-        companies.map(c =>
-            normalizeKey(c.name.replace(/\s*\(\d+\)\s*$/, ""))
+
+        companies.map(company =>
+
+            normalizeKey(
+                company.name.replace(/\s*\(\d+\)\s*$/, "")
+            )
+
         )
+
     );
 
-    // Count unique students having at least one Full-Time offer.
+
+    // 2. Identify students having at least one Full-Time offer.
+    // A valid CTC indicates a Full-Time offer.
+
     const fullTimeStudentSet = new Set();
 
     allCompanies.forEach(company => {
@@ -329,6 +340,9 @@ function updateDashboardSummary(companies) {
         });
 
     });
+
+
+    // 3. Count unique placed students in current results.
 
     const studentSet = new Set();
 
@@ -344,37 +358,86 @@ function updateDashboardSummary(companies) {
 
     });
 
-    // Total offer records (company-wise student selections).
-    // Includes internship-only and full-time offers.
+
+    // 4. Total Offers
+    // Every student-company-offer selection counts once.
+
     let totalOffers = 0;
 
     companies.forEach(company => {
         totalOffers += company.count;
     });
 
-    // Calculate average CTC
+
+    // 5. Total Unique Offers
+    // Each distinct company + role + stipend + CTC
+    // combination counts once, regardless of student count.
+
+    const uniqueOffers = new Set();
+
+    companies.forEach(company => {
+
+        const key = [
+
+            normalizeKey(company.name),
+            normalizeKey(company.role),
+            normalizeKey(company.stipend),
+            normalizeKey(company.ctc)
+
+        ].join("|");
+
+        uniqueOffers.add(key);
+
+    });
+
+
+    // 6. Highest CTC and Average CTC
+
+    let highest = null;
     let sum = 0;
     let weight = 0;
 
-    companies.forEach(c => {
+    companies.forEach(company => {
 
-        const amount = parseCTC(c.ctc);
+        const amount = parseCTC(company.ctc);
 
+        // Exclude internship-only offers without CTC.
         if (amount === null) return;
 
-        sum += amount * c.count;
-        weight += c.count;
+
+        if (!highest || amount > highest.amount) {
+
+            highest = {
+                amount,
+                display: displayCTC(company.ctc)
+            };
+
+        }
+
+
+        sum += amount * company.count;
+
+        weight += company.count;
 
     });
+
+
+    // 7. Update dashboard values
 
     document.getElementById("totalCompanies").textContent =
         companySet.size;
 
+    document.getElementById("totalOffers").textContent =
+        totalOffers;
+
+    document.getElementById("totalUniqueOffers").textContent =
+        uniqueOffers.size;
+
     document.getElementById("totalStudents").textContent =
         studentSet.size;
 
-    document.getElementById("totalOffers").textContent =
-        totalOffers;
+    document.getElementById("highestCTC").textContent =
+        highest ? highest.display : "—";
 
     document.getElementById("averageCTC").textContent =
         weight > 0 ? formatAmount(sum / weight) : "—";
