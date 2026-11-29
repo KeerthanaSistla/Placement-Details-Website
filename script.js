@@ -309,13 +309,15 @@ function compareCompanies(a, b) {
 
 function updateDashboardSummary(companies) {
 
-    // "UBS (1)" and "UBS (2)" count as one company
+    // Count unique companies
+    // Example: UBS (1) and UBS (2) count as one company.
     const companySet = new Set(
-        companies.map(c => normalizeKey(c.name.replace(/\s*\(\d+\)\s*$/, "")))
+        companies.map(c =>
+            normalizeKey(c.name.replace(/\s*\(\d+\)\s*$/, ""))
+        )
     );
 
-    // Identify students who have at least one Full-Time offer.
-    // A valid CTC means the offer qualifies; "-" or blank does not.
+    // Count unique students having at least one Full-Time offer.
     const fullTimeStudentSet = new Set();
 
     allCompanies.forEach(company => {
@@ -328,7 +330,6 @@ function updateDashboardSummary(companies) {
 
     });
 
-    // Count unique eligible students in the currently displayed results.
     const studentSet = new Set();
 
     companies.forEach(company => {
@@ -343,27 +344,38 @@ function updateDashboardSummary(companies) {
 
     });
 
-    let highest = null;
+    // Total offer records (company-wise student selections).
+    // Includes internship-only and full-time offers.
+    let totalOffers = 0;
+
+    companies.forEach(company => {
+        totalOffers += company.count;
+    });
+
+    // Calculate average CTC
     let sum = 0;
     let weight = 0;
 
     companies.forEach(c => {
 
         const amount = parseCTC(c.ctc);
-        if (amount === null) return;
 
-        if (!highest || amount > highest.amount) {
-            highest = { amount, display: displayCTC(c.ctc) };
-        }
+        if (amount === null) return;
 
         sum += amount * c.count;
         weight += c.count;
 
     });
 
-    document.getElementById("totalCompanies").textContent = companySet.size;
-    document.getElementById("totalStudents").textContent = studentSet.size;
-    document.getElementById("highestCTC").textContent = highest ? highest.display : "—";
+    document.getElementById("totalCompanies").textContent =
+        companySet.size;
+
+    document.getElementById("totalStudents").textContent =
+        studentSet.size;
+
+    document.getElementById("totalOffers").textContent =
+        totalOffers;
+
     document.getElementById("averageCTC").textContent =
         weight > 0 ? formatAmount(sum / weight) : "—";
 
